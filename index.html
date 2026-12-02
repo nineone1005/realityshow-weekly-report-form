@@ -661,6 +661,24 @@
         <button type="button" class="add-row-btn" onclick="addTableRowWithUpload('platformRankingsTable', 'platformRankingsScreenshots')">+ 添加一行</button>
       </div>
       <div class="field-group">
+        <label class="field-label">三方榜单数据</label>
+        <div class="field-desc">Vlinkage、云合、灯塔、猫眼等，支持每行上传上榜截图</div>
+        <table class="table-inputs" id="thirdPartyTable">
+          <thead>
+            <tr><th>榜单名称</th><th>排名/数据</th><th>持续天数</th><th>上榜截图</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><input placeholder="Vlinkage"></td>
+              <td><input placeholder="TOP1"></td>
+              <td><input placeholder="4天"></td>
+              <td class="cell-upload-col" data-upload-field="thirdPartyScreenshots"></td>
+            </tr>
+          </tbody>
+        </table>
+        <button type="button" class="add-row-btn" onclick="addTableRowWithUpload('thirdPartyTable', 'thirdPartyScreenshots')">+ 添加一行</button>
+      </div>
+      <div class="field-group">
         <label class="field-label">同期综艺对比</label>
         <div class="field-desc">比对同期其他综艺的播出数据表现</div>
         <table class="table-inputs" id="competitorTable">
@@ -1545,27 +1563,29 @@ function populateFormData(data) {
     const tbody = table.querySelector('tbody');
     const rows = data.tables[tableId];
     if (!rows || rows.length === 0) return;
+    // 需在清空 tbody 之前记录上传列的列索引与字段，否则回填后上传单元格无法重建
+    const templateRow = tbody.querySelector('tr');
+    const templateCells = templateRow ? Array.from(templateRow.children) : [];
+    const uploadColIndex = templateCells.findIndex(td => td.classList.contains('cell-upload-col'));
+    const uploadField = uploadColIndex > -1 ? templateCells[uploadColIndex].dataset.uploadField : undefined;
     tbody.innerHTML = '';
-    rows.forEach((rowData, rowIndex) => {
+    const colCount = templateCells.length;
+    rows.forEach(rowData => {
       const tr = document.createElement('tr');
-      const headerCells = table.querySelectorAll('thead th');
-      rowData.forEach((cell, cellIndex) => {
+      const total = colCount || rowData.length;
+      for (let cellIndex = 0; cellIndex < total; cellIndex++) {
         const td = document.createElement('td');
-        const th = headerCells[cellIndex];
-        if (th && th.textContent.includes('截图')) {
+        if (cellIndex === uploadColIndex && uploadField) {
           td.className = 'cell-upload-col';
-          const field = th.closest('table').querySelector('.cell-upload-col')?.dataset.uploadField;
-          if (field) {
-            td.dataset.uploadField = field;
-            initCellUpload(td);
-          }
+          td.dataset.uploadField = uploadField;
+          initCellUpload(td);
         } else {
           const inp = document.createElement('input');
-          inp.value = cell;
+          inp.value = rowData[cellIndex] || '';
           td.appendChild(inp);
         }
         tr.appendChild(td);
-      });
+      }
       tbody.appendChild(tr);
     });
   });
@@ -1852,12 +1872,16 @@ function generatePrintHtml(data) {
     html += `<p>2. 站内榜单表现</p>`;
     html += generateTableHtml(t.platformRankingsTable, ['榜单名称', '排名/数据', '持续天数']);
   }
+  if (t.thirdPartyTable && t.thirdPartyTable.length > 0) {
+    html += `<p>3. 三方榜单数据</p>`;
+    html += generateTableHtml(t.thirdPartyTable, ['榜单名称', '排名/数据', '持续天数']);
+  }
   if (t.competitorTable && t.competitorTable.length > 0) {
-    html += `<p>3. 同期综艺对比</p>`;
+    html += `<p>4. 同期综艺对比</p>`;
     html += generateTableHtml(t.competitorTable, ['综艺项目', '播出平台', '上线时间', '更新至', 'EP01站内热度峰值', 'Vlinkage', '云合', '灯塔', '猫眼']);
   }
   if (t.socialIndexTable && t.socialIndexTable.length > 0) {
-    html += `<p>4. 社媒指数</p>`;
+    html += `<p>5. 社媒指数</p>`;
     html += generateTableHtml(t.socialIndexTable, ['指数类别', '指数数值', '趋势/说明']);
   }
   
@@ -1972,13 +1996,16 @@ function generateSummaryText(data) {
     let md = '| ' + allHeaders.join(' | ') + ' |\n';
     md += '|' + allHeaders.map(() => ' --- ').join('|') + '|\n';
     tableData.forEach((row, rowIndex) => {
-      let cells = row.map(cell => cell || '');
+      // 表格行末存在上传列占位时，图片应填入该列，保持与表头列数一致
+      const total = headers.length + (imageField ? 1 : 0);
+      let cells = row.slice(0, total).map(cell => cell || '');
+      while (cells.length < total) cells.push('');
       if (imageField && data.tableFileBase64 && data.tableFileBase64[imageField]) {
         const files = data.tableFileBase64[imageField][rowIndex] || [];
         const imageTags = files.filter(f => f.type.startsWith('image/')).map(f => {
           return `![${f.name}](data:${f.type};base64,${f.data})`;
         }).join('<br>');
-        cells.push(imageTags || '');
+        cells[total - 1] = imageTags || cells[total - 1] || '';
       }
       md += '| ' + cells.join(' | ') + ' |\n';
     });
@@ -2036,13 +2063,18 @@ function generateSummaryText(data) {
     text += generateTableMarkdown(t.platformRankingsTable, ['榜单名称', '排名/数据', '持续天数'], 'platformRankingsScreenshots');
     text += '\n';
   }
+  if (t.thirdPartyTable && t.thirdPartyTable.length > 0) {
+    text += `3. 三方榜单数据\n\n`;
+    text += generateTableMarkdown(t.thirdPartyTable, ['榜单名称', '排名/数据', '持续天数'], 'thirdPartyScreenshots');
+    text += '\n';
+  }
   if (t.competitorTable && t.competitorTable.length > 0) {
-    text += `3. 同期综艺对比\n\n`;
+    text += `4. 同期综艺对比\n\n`;
     text += generateTableMarkdown(t.competitorTable, ['综艺项目', '播出平台', '上线时间', '更新至', 'EP01站内热度峰值', 'Vlinkage', '云合', '灯塔', '猫眼']);
     text += '\n';
   }
   if (t.socialIndexTable && t.socialIndexTable.length > 0) {
-    text += `4. 社媒指数\n\n`;
+    text += `5. 社媒指数\n\n`;
     text += generateTableMarkdown(t.socialIndexTable, ['指数类别', '指数数值', '趋势/说明'], 'socialIndexScreenshots');
     text += '\n';
   }
