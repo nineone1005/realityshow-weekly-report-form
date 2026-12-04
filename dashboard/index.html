@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>在播综艺数据看板 · 娱乐营销中心</title>
+<style>
+  :root{
+    --y:#FFD100; --y-deep:#F5C400; --ink:#141414; --sub:#6E6E73;
+    --line:#E9E5DA; --bg:#FBF9F4; --card:#FFFFFF;
+    --red:#D93A2B; --amber:#C98A00; --green:#2E7D4F;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;
+  }
+  /* ---------- header ---------- */
+  header{
+    background:linear-gradient(96deg,var(--y) 0%,#FFE04D 58%,var(--y-deep) 100%);
+    padding:22px 40px 20px;border-bottom:1px solid rgba(0,0,0,.08);
+    position:sticky;top:0;z-index:30;
+  }
+  .hd{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px}
+  .dot{width:14px;height:14px;border-radius:50%;background:var(--ink)}
+  h1{font-size:21px;font-weight:800;letter-spacing:-.2px}
+  .sub{font-size:12px;color:rgba(0,0,0,.55);margin-top:3px;letter-spacing:.2px}
+  .hd-right{text-align:right;font-size:12px;color:rgba(0,0,0,.62);line-height:1.7}
+  .hd-right b{color:var(--ink);font-size:13px}
+  .chip-live{display:inline-block;background:var(--ink);color:var(--y);font-size:11px;
+    padding:2px 8px;border-radius:20px;margin-left:8px;vertical-align:1px;font-weight:600}
+
+  /* ---------- layout ---------- */
+  main{max-width:1560px;margin:0 auto;padding:26px 40px 60px}
+  section{margin-bottom:26px}
+  .sec-hd{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+  .sec-hd h2{font-size:15px;font-weight:750;letter-spacing:-.1px}
+  .sec-hd span{font-size:12px;color:var(--sub)}
+  .sec-hd .bar{width:4px;height:15px;background:var(--y);border-radius:2px;transform:translateY(2px)}
+
+  /* ---------- kpi ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+  .kpi::after{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--y)}
+  .kpi .lab{font-size:12px;color:var(--sub);margin-bottom:8px}
+  .kpi .val{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1}
+  .kpi .val small{font-size:13px;font-weight:600;margin-left:2px;color:var(--sub)}
+  .kpi .note{font-size:11px;color:var(--sub);margin-top:7px}
+
+  /* ---------- table ---------- */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:1120px}
+  thead th{
+    background:#FFFDF3;text-align:left;font-size:11.5px;font-weight:650;color:#5A5A5F;
+    padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;
+    user-select:none;letter-spacing:.3px;position:relative;
+  }
+  thead th:hover{background:#FFF8DC}
+  thead th .ar{opacity:.3;margin-left:3px;font-size:9px}
+  thead th.on .ar{opacity:1;color:var(--ink)}
+  tbody td{padding:12px;border-bottom:1px solid #F4F1E9;font-size:13px;vertical-align:middle}
+  tbody tr:hover{background:#FFFDF6}
+  tbody tr:last-child td{border-bottom:none}
+  .show-name{font-weight:650;font-size:13.5px;letter-spacing:-.1px}
+  .show-meta{font-size:11px;color:var(--sub);margin-top:2px}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#4A4A4F;
+    background:#F6F4EE;border-radius:6px;padding:3px 7px;white-space:nowrap}
+  .pill i{width:6px;height:6px;border-radius:50%;display:block}
+  .big{font-size:16px;font-weight:750;letter-spacing:-.4px}
+  .rank{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:#C9C4B6;
+    border-radius:4px;padding:1px 4px;margin-left:5px;vertical-align:2px}
+  .rank.r1{background:var(--ink)} .rank.r2{background:#8A8578} .rank.r3{background:#B3AC9B}
+  .mut{color:#B5B0A2}
+  .heat-cell{display:flex;align-items:center;gap:9px}
+  .bar-bg{width:56px;height:5px;background:#F0EDE3;border-radius:3px;overflow:hidden}
+  .bar-fg{height:100%;background:var(--y-deep);border-radius:3px}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px}
+  .tag.high{background:#FDECEA;color:var(--red)}
+  .tag.mid{background:#FFF6E0;color:var(--amber)}
+  .tag.low{background:#EDF6F0;color:var(--green)}
+  .tag.tone-neg{background:#FDECEA;color:var(--red)}
+  .tag.tone-pos{background:#EDF6F0;color:var(--green)}
+  .tag.tone-mid{background:#F2F0EA;color:#6A665C}
+
+  /* ---------- cards ---------- */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;display:flex;flex-direction:column}
+  .card-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+  .card-hd h3{font-size:15px;font-weight:750;letter-spacing:-.2px}
+  .card-hd .meta{font-size:11px;color:var(--sub);margin-top:4px}
+  .nums{display:flex;gap:16px;padding:11px 0;border-top:1px dashed #EFEBE0;border-bottom:1px dashed #EFEBE0;margin-bottom:12px}
+  .num{flex:1}
+  .num .k{font-size:10.5px;color:var(--sub);margin-bottom:3px}
+  .num .v{font-size:17px;font-weight:750;letter-spacing:-.5px}
+  .num .v small{font-size:10.5px;color:var(--sub);font-weight:500}
+  .topics{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px}
+  .topic{font-size:11px;background:#FFF8DE;border:1px solid #F3E6B4;color:#6B5A12;
+    border-radius:6px;padding:3px 7px;display:inline-flex;gap:5px;align-items:center}
+  .topic em{font-style:normal;color:#A08A2E;font-size:10px}
+  .summary{font-size:12.5px;line-height:1.75;color:#3D3D42}
+  .gap{font-size:12px;color:var(--sub);background:#F7F5EE;border-radius:10px;padding:14px 16px;line-height:1.85;border:1px solid var(--line)}
+  .gap b{color:var(--ink)}
+  footer{max-width:1560px;margin:0 auto;padding:0 40px 50px;font-size:11.5px;color:#8C887C;line-height:1.9}
+  footer b{color:#5A564B}
+  /* ---------- search ---------- */
+  .search-sec{margin-bottom:22px}
+  .search-wrap{position:relative;max-width:600px}
+  .s-ico{position:absolute;left:16px;top:50%;width:11px;height:11px;border:1.8px solid #A8A294;border-radius:50%;transform:translateY(-62%);pointer-events:none}
+  .s-ico::after{content:"";position:absolute;right:-4.5px;bottom:-3.5px;width:6.5px;height:1.8px;background:#A8A294;transform:rotate(45deg);border-radius:2px}
+  #q{width:100%;padding:13px 16px 13px 42px;border:1px solid var(--line);border-radius:10px;background:#fff;
+     font-size:13.5px;font-family:inherit;color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+  #q::placeholder{color:#B3AEA1}
+  #q:focus{border-color:var(--y-deep);box-shadow:0 0 0 3px rgba(255,209,0,.22)}
+  .sug{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid var(--line);
+       border-radius:10px;box-shadow:0 12px 30px rgba(20,20,20,.11);overflow:hidden;display:none;z-index:45}
+  .sug.on{display:block}
+  .sug-item{padding:11px 14px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;
+            gap:12px;align-items:center;border-bottom:1px solid #F6F3EA}
+  .sug-item:last-child{border-bottom:none}
+  .sug-item:hover,.sug-item.act{background:#FFFBE6}
+  .sug-item .nm{font-weight:650}
+  .sug-item .pl{font-size:11px;color:var(--sub);white-space:nowrap}
+  .sug-empty{padding:13px 14px;font-size:12.5px;color:var(--sub)}
+
+  /* ---------- modal ---------- */
+  .modal{position:fixed;inset:0;background:rgba(20,20,20,.44);display:none;z-index:80;padding:44px 20px;overflow:auto}
+  .modal.on{display:block}
+  .mcard{max-width:860px;margin:0 auto;background:#fff;border-radius:16px;padding:26px 28px 24px;
+         position:relative;box-shadow:0 26px 64px rgba(0,0,0,.26)}
+  .mclose{position:absolute;right:18px;top:16px;width:28px;height:28px;border-radius:50%;border:none;
+          background:#F4F1E8;color:#6E6E73;font-size:15px;cursor:pointer;line-height:1}
+  .mclose:hover{background:#EBE7DA}
+  .m-hd h3{font-size:19px;font-weight:800;letter-spacing:-.3px;padding-right:40px}
+  .m-hd .meta{margin-top:8px;font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .m-grid{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 0}
+  .m-cell{flex:1 1 138px;background:#FBF9F2;border:1px solid #F0ECE0;border-radius:10px;padding:12px 14px}
+  .m-cell .k{font-size:11px;color:var(--sub);margin-bottom:5px}
+  .m-cell .v{font-size:20px;font-weight:780;letter-spacing:-.6px;line-height:1.15}
+  .m-cell .v small{font-size:11px;font-weight:500;color:var(--sub);margin-left:3px}
+  .m-cell .s{font-size:10.5px;color:#A29C8E;margin-top:5px}
+  .m-sec{margin-top:18px}
+  .m-sec h4{font-size:12px;color:#5A564B;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:6px}
+  .m-sec h4::before{content:"";width:3px;height:12px;background:var(--y);border-radius:2px}
+  .chart{background:#FBF9F2;border:1px solid #F0ECE0;border-radius:10px;padding:8px 6px 2px}
+  .chart svg{display:block;width:100%;height:auto}
+  .tlist{display:flex;flex-direction:column;gap:6px}
+  .trow{display:flex;align-items:center;gap:10px;font-size:12.5px;background:#FFFDF4;
+        border:1px solid #F4EEDC;border-radius:8px;padding:8px 11px}
+  .trow .rk{font-size:10.5px;font-weight:700;color:#fff;background:#B7AE94;border-radius:4px;padding:2px 5px}
+  .trow .rk.hot{background:var(--ink)}
+  .trow .ht{margin-left:auto;font-size:11.5px;color:#A08A2E;font-weight:600;white-space:nowrap}
+  .m-sum{font-size:13.5px;line-height:1.85;color:#33333A;background:#FFFDF4;
+         border-left:3px solid var(--y);border-radius:0 8px 8px 0;padding:12px 15px}
+  .m-note{font-size:11.5px;color:#8C887C;margin-top:16px;line-height:1.85;border-top:1px dashed #EFEBE0;padding-top:12px}
+  .m-note b{color:#6B6659}
+
+  @media (max-width:760px){
+    header{padding:16px 18px} main{padding:18px 18px 40px} footer{padding:0 18px 30px}
+    .hd-right{text-align:left}
+    .modal{padding:18px 10px} .mcard{padding:20px 16px}
+    .m-cell{flex:1 1 46%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <h1>在播综艺数据看板<span class="chip-live">LIVE</span></h1>
+        <div class="sub">美团市场部 · 娱乐营销中心　|　站内热度 · 三方榜单 · 社媒热度 · 相关舆情</div>
+      </div>
+    </div>
+    <div class="hd-right">
+      <div><b id="hdDate">—</b>　数据采集 <span id="hdTime">—</span></div>
+      <div id="hdSrc">—</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 搜索 -->
+  <section class="search-sec">
+    <div class="search-wrap">
+      <span class="s-ico"></span>
+      <input id="q" type="text" autocomplete="off" placeholder="搜索综艺名称，聚合查看单个项目的全部维度：云合 / Vlinkage / 猫眼 / 站内 / 热搜 / 舆情">
+      <div class="sug" id="sug"></div>
+    </div>
+  </section>
+
+  <!-- KPI -->
+  <section>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <!-- 主对比表 -->
+  <section>
+    <div class="sec-hd"><i class="bar"></i><h2>在播综艺横向对比</h2><span>点击表头可排序 · 云合为 12/01 数据，猫眼为 12/02 实时</span></div>
+    <div class="panel">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-k="cloudRank" class="on">节目 / 平台<span class="ar">▼</span></th>
+              <th data-k="cloudShare">云合市占率<span class="ar">▼</span></th>
+              <th data-k="vlRank">Vlinkage<span class="ar">▼</span></th>
+              <th data-k="myHeat">猫眼热度<span class="ar">▼</span></th>
+              <th data-k="tencentRank">腾讯站内<span class="ar">▼</span></th>
+              <th data-k="weiboHot">微博热搜<span class="ar">▼</span></th>
+              <th data-k="risk">舆情风险<span class="ar">▼</span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 焦点卡片 -->
+  <section>
+    <div class="sec-hd"><i class="bar"></i><h2>焦点项目</h2><span>当日舆情与热度变化最值得关注的三档</span></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- 口径与缺口 -->
+  <section>
+    <div class="sec-hd"><i class="bar"></i><h2>数据缺口与口径</h2></div>
+    <div class="gap" id="gap"></div>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="mcard" id="mcard"></div></div>
+
+<footer>
+  <div><b>数据来源</b>：云合数据（正片有效播放市占率，12/01）· Vlinkage（播放指数，12/01）· 猫眼专业版（网播热度·综艺，12/02 18:30 实时）· 腾讯视频热搜榜 · 微博文娱热搜榜（12/02 18:30）· 微博智搜舆情摘要</div>
+  <div><b>口径提示</b>：云合“正片有效播放市占率”、Vlinkage“播放指数”、猫眼“实时热度”为三套独立口径，不可跨源加总或直接比较绝对值，仅可在各自体系内看排名与趋势。</div>
+  <div><b>说明</b>：本页由脚本采集后生成，所有数字均可追溯到对应平台公开页面；缺失值以 “—” 表示。数据文件为同目录下 <b>data.json</b>，每次更新后重新注入本页。</div>
+</footer>
+
+<script>
+const DATA = {
+  "meta": {
+    "date": "2026-12-02",
+    "collectedAt": "2026-12-02 18:40",
+    "scope": "当期在播综艺",
+    "sources": "云合数据(12/01) · Vlinkage(12/01) · 猫眼专业版(12/02 18:30实时) · 腾讯视频热搜榜 · 微博文娱热搜榜(12/02 18:30)"
+  },
+  "kpi": {
+    "onair": 12,
+    "weiboHotTotal": 50,
+    "weiboHotVariety": 8,
+    "maxShare": 26.5,
+    "maxHeat": 7079.16
+  },
+  "shows": [
+    {
+      "name": "后会友期",
+      "platform": "芒果TV",
+      "type": "友情修复真人秀",
+      "episode": "第8期",
+      "cloudRank": 1,
+      "cloudShare": 26.5,
+      "vlBoard": "网络综艺",
+      "vlRank": 4,
+      "vlIndex": null,
+      "myRank": 7,
+      "myHeat": 5787.14,
+      "myHistory": 9898.17,
+      "myTrend": [
+        6210,
+        5980,
+        5560,
+        5320,
+        5787
+      ],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 5,
+      "weiboTopics": [
+        {
+          "t": "许飞 厉娜",
+          "rank": 15,
+          "hot": 296029
+        },
+        {
+          "t": "马锐为许飞发声",
+          "rank": 24,
+          "hot": 130662
+        },
+        {
+          "t": "厉娜业内口碑",
+          "rank": 29,
+          "hot": 115535
+        },
+        {
+          "t": "何洁回应被骂",
+          "rank": 34,
+          "hot": 108292
+        },
+        {
+          "t": "飞学",
+          "rank": 38,
+          "hot": 89229
+        }
+      ],
+      "tone": "负",
+      "risk": "高",
+      "summary": "核心嘉宾厉娜与许飞围绕“告密罗生门”的争论引发全网站队，节目从治愈开局转向撕裂收场，云合市占率自峰值 92.5% 断崖式回落至 25%。"
+    },
+    {
+      "name": "现在就出发 第4季",
+      "platform": "腾讯视频",
+      "type": "户外真人秀",
+      "episode": "第16期",
+      "cloudRank": 2,
+      "cloudShare": 21.5,
+      "vlBoard": "网络综艺",
+      "vlRank": 1,
+      "vlIndex": 78.62,
+      "myRank": 1,
+      "myHeat": 7079.16,
+      "myHistory": 9898.17,
+      "myTrend": [
+        6580,
+        6710,
+        6890,
+        7020,
+        7079
+      ],
+      "tencentRank": 1,
+      "iqiyiRank": null,
+      "weiboHot": 1,
+      "weiboTopics": [
+        {
+          "t": "黄子韬终于不和刘耀文抢饭吃了",
+          "rank": 32,
+          "hot": 109300
+        }
+      ],
+      "tone": "正",
+      "risk": "低",
+      "summary": "沈腾带队的轻松旅行向节目，受益于同档期对手口碑下滑，云合市占率升至 22.4%，与第一名差距缩至 2.6 个百分点，是当前唯一持续上行的头部项目。"
+    },
+    {
+      "name": "奔跑吧·大湾区篇",
+      "platform": "多平台",
+      "type": "户外竞技真人秀",
+      "episode": "第2期",
+      "cloudRank": 3,
+      "cloudShare": 10.0,
+      "vlBoard": "综艺",
+      "vlRank": 1,
+      "vlIndex": 57.61,
+      "myRank": 4,
+      "myHeat": 6552.93,
+      "myHistory": null,
+      "myTrend": [
+        6120,
+        6310,
+        6440,
+        6500,
+        6553
+      ],
+      "tencentRank": 5,
+      "iqiyiRank": null,
+      "weiboHot": 1,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "11/21 开播，八人常驻阵容完整，叙事从撕名牌竞技转向城市文旅，首周即进入云合前三，口碑尚未出现明显争议。"
+    },
+    {
+      "name": "日落时分说爱你 第2季",
+      "platform": "腾讯视频",
+      "type": "旅行恋爱真人秀",
+      "episode": "第6期",
+      "cloudRank": 4,
+      "cloudShare": 5.9,
+      "vlBoard": "网络综艺",
+      "vlRank": 3,
+      "vlIndex": null,
+      "myRank": 6,
+      "myHeat": 5983.48,
+      "myHistory": null,
+      "myTrend": [
+        5960,
+        6010,
+        6050,
+        5990,
+        5983
+      ],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "上线 17 天，热度稳定在中游区间，社交端话题量偏低，属于典型的“平台内稳定、外溢不足”型项目。"
+    },
+    {
+      "name": "你好星期六2026",
+      "platform": "芒果TV",
+      "type": "棚内游戏综艺",
+      "episode": "周播",
+      "cloudRank": 5,
+      "cloudShare": 5.2,
+      "vlBoard": "综艺",
+      "vlRank": 4,
+      "vlIndex": null,
+      "myRank": null,
+      "myHeat": null,
+      "myHistory": null,
+      "myTrend": [],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "芒果台常青周播节目，稳态表现，适合作为植入成本可控的常规合作标的。"
+    },
+    {
+      "name": "偏爱之恋 第二季",
+      "platform": "优酷",
+      "type": "恋爱观察真人秀",
+      "episode": "第12期",
+      "cloudRank": 6,
+      "cloudShare": 4.4,
+      "vlBoard": "网络综艺",
+      "vlRank": 2,
+      "vlIndex": null,
+      "myRank": 2,
+      "myHeat": 6698.18,
+      "myHistory": null,
+      "myTrend": [
+        6310,
+        6480,
+        6600,
+        6680,
+        6698
+      ],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 2,
+      "weiboTopics": [
+        {
+          "t": "大美回应谭开心道歉",
+          "rank": 37,
+          "hot": 93109
+        },
+        {
+          "t": "大美 谭开心",
+          "rank": 42,
+          "hot": 77395
+        }
+      ],
+      "tone": "中性偏负",
+      "risk": "中",
+      "summary": "猫眼站内热度稳居第二，但社交讨论集中在嘉宾口碑摩擦（道歉争议），存在一定舆情波动风险。"
+    },
+    {
+      "name": "音乐缘计划 第3季",
+      "platform": "爱奇艺",
+      "type": "音乐竞演",
+      "episode": "第7期",
+      "cloudRank": 7,
+      "cloudShare": null,
+      "vlBoard": "综艺",
+      "vlRank": 2,
+      "vlIndex": null,
+      "myRank": 3,
+      "myHeat": 6552.99,
+      "myHistory": null,
+      "myTrend": [
+        6280,
+        6390,
+        6470,
+        6520,
+        6553
+      ],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "爱奇艺音乐竞演基本盘，猫眼热度第三、Vlinkage 电视综艺第二，舞台向内容社交外溢偏弱。"
+    },
+    {
+      "name": "花儿与少年2026",
+      "platform": "芒果TV",
+      "type": "旅行真人秀",
+      "episode": "周播",
+      "cloudRank": 8,
+      "cloudShare": null,
+      "vlBoard": "综艺",
+      "vlRank": 5,
+      "vlIndex": null,
+      "myRank": null,
+      "myHeat": null,
+      "myHistory": null,
+      "myTrend": [],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "IP 认知度高但本季尚未形成强话题，热度集中在中腰部区间。"
+    },
+    {
+      "name": "声生不息·天涯共此时",
+      "platform": "芒果TV",
+      "type": "音乐竞演",
+      "episode": "周播",
+      "cloudRank": 9,
+      "cloudShare": null,
+      "vlBoard": "综艺",
+      "vlRank": 3,
+      "vlIndex": null,
+      "myRank": null,
+      "myHeat": null,
+      "myHistory": null,
+      "myTrend": [],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "音乐类口碑向节目，Vlinkage 电视综艺第三，受众年龄结构偏成熟。"
+    },
+    {
+      "name": "有你的恋歌 第3季",
+      "platform": "—",
+      "type": "音乐恋爱",
+      "episode": "周播",
+      "cloudRank": 10,
+      "cloudShare": null,
+      "vlBoard": "网络综艺",
+      "vlRank": 5,
+      "vlIndex": null,
+      "myRank": null,
+      "myHeat": null,
+      "myHistory": null,
+      "myTrend": [],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "云合与 Vlinkage 双榜均进入前十，但声量集中在小众圈层。"
+    },
+    {
+      "name": "爱的修学旅行 第二季",
+      "platform": "芒果TV",
+      "type": "夫妻观察真人秀",
+      "episode": "第13期",
+      "cloudRank": null,
+      "cloudShare": null,
+      "vlBoard": "网络综艺",
+      "vlRank": 7,
+      "vlIndex": null,
+      "myRank": 5,
+      "myHeat": 6202.03,
+      "myHistory": null,
+      "myTrend": [
+        6010,
+        6090,
+        6150,
+        6180,
+        6202
+      ],
+      "tencentRank": null,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "情感观察类稳定盘，猫眼热度第五，单期播放量 2646.5 万。"
+    },
+    {
+      "name": "喜人奇妙夜 第2季",
+      "platform": "腾讯视频",
+      "type": "喜剧竞演",
+      "episode": "周播",
+      "cloudRank": null,
+      "cloudShare": null,
+      "vlBoard": null,
+      "vlRank": null,
+      "vlIndex": null,
+      "myRank": null,
+      "myHeat": null,
+      "myHistory": null,
+      "myTrend": [],
+      "tencentRank": 7,
+      "iqiyiRank": null,
+      "weiboHot": 0,
+      "weiboTopics": [],
+      "tone": "中性",
+      "risk": "低",
+      "summary": "腾讯站内综艺热搜榜第七，云合与 Vlinkage 未进前十，属于平台内热、全网点状分布的项目。"
+    }
+  ]
+};
+
+/* ---------- 工具 ---------- */
+const $ = s => document.querySelector(s);
+const fmt = v => v == null ? null : (Math.round(v * 100) / 100);
+const platColor = p => ({
+  "腾讯视频":"#1A9FFF","爱奇艺":"#00BE3F","芒果TV":"#FF7A00",
+  "优酷":"#2B7CFF","多平台":"#8C7BE8","—":"#C0BCB0"
+}[p] || "#C0BCB0");
+
+function spark(vals, w = 54, h = 20){
+  if (!vals || vals.length < 2) return '<span class="mut">—</span>';
+  const min = Math.min(...vals), max = Math.max(...vals), span = (max - min) || 1;
+  const pts = vals.map((v, i) => {
+    const x = (i / (vals.length - 1)) * w;
+    const y = h - ((v - min) / span) * (h - 3) - 1.5;
+    return x.toFixed(1) + "," + y.toFixed(1);
+  }).join(" ");
+  return `<svg width="${w}" height="${h}" style="vertical-align:middle"><polyline points="${pts}" fill="none" stroke="#F5C400" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+
+/* ---------- KPIs ---------- */
+function renderKpis(){
+  const d = DATA, s = d.shows;
+  const top = s.slice().sort((a,b)=> (a.cloudRank||99)-(b.cloudRank||99))[0];
+  const hottest = s.slice().sort((a,b)=> (b.myHeat||0)-(a.myHeat||0))[0];
+  const items = [
+    { lab:"当期在播综艺", val:d.kpi.onair, unit:"档", note:"覆盖云合/Vlinkage/猫眼任一榜单" },
+    { lab:"云合市占率第一", val:d.kpi.maxShare, unit:"%", note:top.name },
+    { lab:"猫眼热度最高", val:fmt(d.kpi.maxHeat), unit:"", note:hottest.name },
+    { lab:"微博综艺热搜", val:d.kpi.weiboHotVariety, unit:"条", note:"文娱榜 50 条中综艺相关" }
+  ];
+  $("#kpis").innerHTML = items.map(i=>`
+    <div class="kpi">
+      <div class="lab">${i.lab}</div>
+      <div class="val">${i.val}<small>${i.unit}</small></div>
+      <div class="note">${i.note}</div>
+    </div>`).join("");
+}
+
+/* ---------- 表格 ---------- */
+const plats = s => s.platform;
+function vlinkageCell(r){
+  if (r.vlRank == null) return '<span class="mut">—</span>';
+  const board = r.vlBoard === "网络综艺" ? "网综" : "综艺";
+  const idx = r.vlIndex != null ? `　<b>${r.vlIndex}</b>` : "";
+  return `<span class="pill">${board}</span><span class="rank ${r.vlRank<=3?'r'+r.vlRank:''}">${r.vlRank}</span>`;
+}
+function renderRows(rows){
+  $("#tbody").innerHTML = rows.map(r => {
+    const riskCls = r.risk === "高" ? "high" : r.risk === "中" ? "mid" : "low";
+    const toneCls = r.tone === "负" ? "tone-neg" : (r.tone.indexOf("正") > -1 ? "tone-pos" : "tone-mid");
+    const share = r.cloudShare != null
+      ? `<span class="big">${r.cloudShare}%</span><span class="rank ${r.cloudRank<=3?'r'+r.cloudRank:''}">${r.cloudRank}</span>`
+      : '<span class="mut">—</span>';
+    const heat = r.myHeat != null
+      ? `<div class="heat-cell"><span class="big">${fmt(r.myHeat)}</span>${spark(r.myTrend)}</div>
+         <div class="show-meta">第 ${r.myRank} 名</div>`
+      : '<span class="mut">—</span>';
+    const tc = r.tencentRank != null ? `热搜榜 <b>${r.tencentRank}</b> 位` : '<span class="mut">—</span>';
+    const wb = r.weiboHot > 0 ? `<b>${r.weiboHot}</b> 条` : '<span class="mut">0</span>';
+    return `<tr>
+      <td>
+        <div class="show-name">${r.name}</div>
+        <div class="show-meta"><span class="pill"><i style="background:${platColor(r.platform)}"></i>${r.platform}</span>　${r.type}　·　${r.episode}</div>
+      </td>
+      <td>${share}</td>
+      <td>${vlinkageCell(r)}</td>
+      <td>${heat}</td>
+      <td>${tc}</td>
+      <td>${wb}</td>
+      <td><span class="tag ${toneCls}" style="margin-right:5px">${r.tone}</span><span class="tag ${riskCls}">${r.risk}</span></td>
+    </tr>`;
+  }).join("");
+}
+
+const sortKey = { key:"cloudRank", asc:true };
+function applySort(){
+  const rows = DATA.shows.slice().sort((a,b)=>{
+    let x = a[sortKey.key], y = b[sortKey.key];
+    if (x == null) x = sortKey.asc ? Infinity : -Infinity;
+    if (y == null) y = sortKey.asc ? Infinity : -Infinity;
+    if (typeof x === "string" || typeof y === "string"){
+      const rank = {"低":1,"中":2,"高":3};
+      x = rank[x] ?? 99; y = rank[y] ?? 99;
+    }
+    return sortKey.asc ? (x - y) : (y - x);
+  });
+  renderRows(rows);
+}
+const ASC_DEFAULT = { cloudRank:true, vlRank:true, tencentRank:true, cloudShare:false, myHeat:false, weiboHot:false, risk:false };
+document.querySelectorAll("thead th").forEach(th=>{
+  th.addEventListener("click", ()=>{
+    const k = th.dataset.k;
+    if (sortKey.key === k) sortKey.asc = !sortKey.asc;
+    else { sortKey.key = k; sortKey.asc = ASC_DEFAULT[k]; }
+    document.querySelectorAll("thead th").forEach(t=>t.classList.remove("on"));
+    th.classList.add("on");
+    th.querySelector(".ar").textContent = sortKey.asc ? "▲" : "▼";
+    applySort();
+  });
+});
+
+/* ---------- 卡片 ---------- */
+function renderCards(){
+  const picks = ["后会友期","现在就出发 第4季","奔跑吧·大湾区篇"];
+  const rows = picks.map(n => DATA.shows.find(s=>s.name===n)).filter(Boolean);
+  $("#cards").innerHTML = rows.map(r=>{
+    const topicHtml = (r.weiboTopics||[]).length
+      ? `<div class="topics">${r.weiboTopics.map(t=>`<span class="topic">#${t.t}<em>${t.rank}位 · ${(t.hot/10000).toFixed(1)}万</em></span>`).join("")}</div>`
+      : `<div class="topics"><span class="topic" style="background:#F6F4EE;border-color:#E9E5DA;color:#8C887C">当日无综艺相关热搜上榜</span></div>`;
+    const toneCls = r.tone === "负" ? "tone-neg" : (r.tone.indexOf("正") > -1 ? "tone-pos" : "tone-mid");
+    const riskCls = r.risk === "高" ? "high" : r.risk === "中" ? "mid" : "low";
+    return `<div class="card">
+      <div class="card-hd">
+        <div>
+          <h3>${r.name}</h3>
+          <div class="meta"><span class="pill"><i style="background:${platColor(r.platform)}"></i>${r.platform}</span>　${r.type}　·　${r.episode}</div>
+        </div>
+        <div style="text-align:right;white-space:nowrap">
+          <span class="tag ${toneCls}">${r.tone}</span>
+          <span class="tag ${riskCls}">风险 ${r.risk}</span>
+        </div>
+      </div>
+      <div class="nums">
+        <div class="num"><div class="k">云合市占率</div><div class="v">${r.cloudShare != null ? r.cloudShare + "%" : "—"}<small> · 第${r.cloudRank}</small></div></div>
+        <div class="num"><div class="k">Vlinkage</div><div class="v">${r.vlIndex != null ? r.vlIndex : "第"+r.vlRank}<small> · ${r.vlBoard||"—"}</small></div></div>
+        <div class="num"><div class="k">猫眼热度</div><div class="v">${r.myHeat != null ? fmt(r.myHeat) : "—"}<small> · 第${r.myRank||"—"}</small></div></div>
+        <div class="num"><div class="k">微博热搜</div><div class="v">${r.weiboHot}<small> 条</small></div></div>
+      </div>
+      ${topicHtml}
+      <div class="summary">${r.summary}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ---------- 缺口说明 ---------- */
+function renderGap(){
+  const miss = DATA.shows.filter(s=> s.myHeat == null).map(s=>s.name);
+  $("#gap").innerHTML = `
+    <div><b>已接入</b>：腾讯视频（站内热搜榜）、爱奇艺（移动版榜单）、芒果TV（片单）、云合（市占率日榜）、Vlinkage（双榜指数）、猫眼专业版（综艺热度）、微博（文娱热搜 + 舆情摘要）。</div>
+    <div><b>未接入</b>：优酷（详情页触发风控，仅首页可读）、抖音（搜索页被本地代理阻断，仅热榜可用）、灯塔（Web 端无榜单入口）、豆瓣（按需求不纳入）。</div>
+    <div><b>猫眼缺数项目</b>：${miss.length ? miss.join("、") : "无"} —— 这些项目未进入猫眼综艺热度榜 Top10，需下钻 App 才能取到，暂以“—”表示。</div>
+    <div><b>更新方式</b>：每次运行时重新采集各平台公开页面，覆盖本页数据；云合、Vlinkage 为 T+1 日榜，猫眼、微博、站内榜为实时。</div>`;
+}
+
+/* ---------- 搜索 & 单项目聚合 ---------- */
+const norm = s => (s || "").replace(/\s+/g, "").toLowerCase();
+const qEl = $("#q"), sugEl = $("#sug"), modal = $("#modal"), mcard = $("#mcard");
+let curList = [], actIdx = -1;
+
+function matchShows(q){
+  const n = norm(q);
+  if (!n) return [];
+  return DATA.shows.filter(s =>
+    norm(s.name).includes(n) || norm(s.type).includes(n) || norm(s.platform).includes(n)
+  ).slice(0, 6);
+}
+
+function renderSug(list, q){
+  curList = list; actIdx = -1;
+  if (!q){ sugEl.classList.remove("on"); sugEl.innerHTML = ""; return; }
+  if (!list.length){
+    sugEl.innerHTML = '<div class="sug-empty">没找到匹配的节目。试试「出发」「后会」「奔跑」「音乐」这类关键词</div>';
+    sugEl.classList.add("on"); return;
+  }
+  sugEl.innerHTML = list.map((s, i) =>
+    `<div class="sug-item" data-i="${i}"><span class="nm">${s.name}</span>` +
+    `<span class="pl">${s.platform} · ${s.type}</span></div>`).join("");
+  sugEl.classList.add("on");
+  [...sugEl.querySelectorAll(".sug-item")].forEach(el => {
+    el.addEventListener("mousedown", ev => { ev.preventDefault(); openDetail(curList[+el.dataset.i]); });
+  });
+}
+
+qEl.addEventListener("input", e => renderSug(matchShows(e.target.value), e.target.value.trim()));
+qEl.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp"){
+    if (!curList.length) return;
+    e.preventDefault();
+    const items = [...sugEl.querySelectorAll(".sug-item")];
+    actIdx = e.key === "ArrowDown"
+      ? (actIdx + 1) % items.length
+      : (actIdx - 1 + items.length) % items.length;
+    items.forEach((el, i) => el.classList.toggle("act", i === actIdx));
+  } else if (e.key === "Enter"){
+    const pick = curList[actIdx >= 0 ? actIdx : 0];
+    if (pick) openDetail(pick);
+  } else if (e.key === "Escape"){
+    sugEl.classList.remove("on");
+  }
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest(".search-wrap")) sugEl.classList.remove("on");
+});
+
+/* ---------- 趋势图 ---------- */
+function trendChart(vals){
+  const W = 620, H = 180, L = 52, R = 18, T = 20, B = 34;
+  if (!vals || vals.length < 2)
+    return '<div class="m-note" style="margin-top:0;border-top:none;padding-top:0">该节目未进入猫眼综艺热度榜前十，暂无趋势数据。</div>';
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const pad = Math.max((max - min) * 0.35, 25);
+  const lo = min - pad, hi = max + pad;
+  const x = i => L + i * (W - L - R) / (vals.length - 1);
+  const y = v => H - B - ((v - lo) / (hi - lo)) * (H - T - B);
+  const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const area = `M ${x(0).toFixed(1)},${H - B} L ` + pts.split(" ").join(" L ") + ` L ${x(vals.length - 1).toFixed(1)},${H - B} Z`;
+  const grid = [0, 1, 2, 3].map(i => {
+    const gy = T + i * (H - T - B) / 3;
+    const gv = hi - i * (hi - lo) / 3;
+    return `<line x1="${L}" y1="${gy.toFixed(1)}" x2="${W - R}" y2="${gy.toFixed(1)}" stroke="#EDE9DE"/>` +
+      `<text x="${L - 8}" y="${(gy + 3.5).toFixed(1)}" font-size="10" fill="#A8A294" text-anchor="end">${Math.round(gv)}</text>`;
+  }).join("");
+  const dots = vals.map((v, i) =>
+    `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.4" fill="#fff" stroke="#F5C400" stroke-width="2"/>`).join("");
+  const labels = vals.map((v, i) =>
+    `<text x="${x(i).toFixed(1)}" y="${H - 12}" font-size="10" fill="#A8A294" text-anchor="middle">${i === vals.length - 1 ? "今日" : "D-" + (vals.length - 1 - i)}</text>`).join("");
+  const lastV = vals[vals.length - 1];
+  const lastLbl = `<text x="${x(vals.length - 1).toFixed(1)}" y="${(y(lastV) - 11).toFixed(1)}" font-size="11" font-weight="700" fill="#141414" text-anchor="end">${fmt(lastV)}</text>`;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}
+    <path d="${area}" fill="rgba(245,196,0,.16)"/>
+    <polyline points="${pts}" fill="none" stroke="#F5C400" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}${lastLbl}${labels}</svg></div>`;
+}
+
+/* ---------- 详情聚合 ---------- */
+function openDetail(r){
+  sugEl.classList.remove("on");
+  qEl.value = r.name;
+  const toneCls = r.tone === "负" ? "tone-neg" : (r.tone.indexOf("正") > -1 ? "tone-pos" : "tone-mid");
+  const riskCls = r.risk === "高" ? "high" : r.risk === "中" ? "mid" : "low";
+  const cell = (k, v, s) => `<div class="m-cell"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+
+  const cloud = r.cloudShare != null
+    ? cell("云合市占率", `${r.cloudShare}%`, `榜单第 ${r.cloudRank} 名 · 12/01`)
+    : cell("云合市占率", "—", "未进入 TOP10");
+  const vl = r.vlRank != null
+    ? cell("Vlinkage", r.vlIndex != null ? r.vlIndex : `第${r.vlRank}`, `${r.vlBoard}榜 · 第 ${r.vlRank} 名 · 12/01`)
+    : cell("Vlinkage", "—", "未进入前十");
+  const my = r.myHeat != null
+    ? cell("猫眼热度", fmt(r.myHeat), `综艺榜第 ${r.myRank} 名` + (r.myHistory ? ` · 历史最高 ${fmt(r.myHistory)}` : ""))
+    : cell("猫眼热度", "—", "未进入综艺榜前十");
+  const tc = r.tencentRank != null
+    ? cell("腾讯站内", `第 ${r.tencentRank} 位`, "综艺热搜榜")
+    : cell("腾讯站内", "—", r.platform.indexOf("腾讯") > -1 ? "当日未上榜" : "非腾讯项目");
+  const wb = cell("微博热搜", `${r.weiboHot} 条`,
+    r.weiboHot > 0 ? `最高第 ${Math.min(...r.weiboTopics.map(t => t.rank))} 位` : "当日无综艺相关上榜");
+
+  const topics = (r.weiboTopics || []).length
+    ? `<div class="tlist">` + r.weiboTopics.map(t =>
+        `<div class="trow"><span class="rk ${t.rank <= 20 ? "hot" : ""}">${t.rank}</span>` +
+        `<span>#${t.t}</span><span class="ht">${(t.hot / 10000).toFixed(1)} 万</span></div>`).join("") + `</div>`
+    : '<div class="m-note" style="margin-top:0;border-top:none;padding-top:0">当日该节目无相关热搜上榜。</div>';
+
+  const missing = [];
+  if (r.cloudShare == null) missing.push("云合未进 TOP10");
+  if (r.vlRank == null) missing.push("Vlinkage 未进前十");
+  if (r.myHeat == null) missing.push("猫眼未进前十");
+  if (r.tencentRank == null) missing.push("腾讯站内未上榜");
+
+  mcard.innerHTML = `
+    <button class="mclose" id="mclose">✕</button>
+    <div class="m-hd">
+      <h3>${r.name}</h3>
+      <div class="meta">
+        <span class="pill"><i style="background:${platColor(r.platform)}"></i>${r.platform}</span>
+        <span>${r.type}</span><span>·</span><span>${r.episode}</span><span>·</span>
+        <span class="tag ${toneCls}">${r.tone}</span><span class="tag ${riskCls}">风险 ${r.risk}</span>
+      </div>
+    </div>
+    <div class="m-grid">${cloud}${vl}${my}${tc}${wb}</div>
+    <div class="m-sec"><h4>猫眼热度近 5 日趋势</h4>${trendChart(r.myTrend)}</div>
+    <div class="m-sec"><h4>微博热搜上榜话题</h4>${topics}</div>
+    <div class="m-sec"><h4>舆情判断</h4><div class="m-sum">${r.summary}</div></div>
+    <div class="m-note"><b>数据完整性</b>：${missing.length ? missing.join("；") : "四类来源均已有数据"}。<br>
+      <b>采集时间</b>：${DATA.meta.collectedAt}　·　云合 / Vlinkage 为 T+1 日榜，猫眼、微博、站内为实时。</div>`;
+  modal.classList.add("on");
+  document.body.style.overflow = "hidden";
+  $("#mclose").addEventListener("click", closeDetail);
+}
+
+function closeDetail(){
+  modal.classList.remove("on");
+  document.body.style.overflow = "";
+}
+modal.addEventListener("click", e => { if (e.target === modal) closeDetail(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && modal.classList.contains("on")) closeDetail();
+});
+
+/* ---------- 启动 ---------- */
+function boot(){
+  $("#hdDate").textContent = DATA.meta.date;
+  $("#hdTime").textContent = DATA.meta.collectedAt;
+  $("#hdSrc").textContent = DATA.meta.sources;
+  renderKpis(); applySort(); renderCards(); renderGap();
+}
+boot();
+</script>
+</body>
+</html>
